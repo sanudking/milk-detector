@@ -1,0 +1,10 @@
+.venv
+__pycache__
+*.pyc
+.vscode
+data/
+firmware/
+create_presentation.py
+Milk_Adulteration_Detection_Presentation.pptx
+PRESENTATION_SCRIPT.md
+models/rf_model_large.joblib

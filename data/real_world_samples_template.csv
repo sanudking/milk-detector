@@ -1,0 +1,7 @@
+ph,conductivity,density,turbidity,temperature,iodine_reaction,milk_type,label
+6.71,5.03,1.0309,182.4,24.8,0,cow,pure
+6.64,4.08,1.0211,118.0,25.2,0,cow,water
+7.33,7.02,1.0310,199.5,25.0,0,cow,detergent
+7.08,7.26,1.0328,216.2,25.6,0,buffalo,urea
+6.86,5.61,1.0379,303.1,26.3,1,cow,starch
+7.03,7.14,1.0225,267.8,24.7,1,cow,mixed_adulteration

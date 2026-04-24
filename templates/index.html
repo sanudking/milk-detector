@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Milk Adulteration Detector</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Manrope:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  </head>
+  <body>
+    <div class="bg"></div>
+    <header class="top-actions">
+      <a href="/real-data" class="ghost" style="margin-right: 1rem; text-decoration: none;">Real Dataset Mode</a>
+      <button type="button" id="tech_toggle_btn" class="ghost tech-toggle" onclick="toggleTechPanel()">
+        Show Technical Workflow
+      </button>
+    </header>
+
+    <main class="layout">
+      <section class="hero card">
+        <p class="kicker">Portable Prototype Demo</p>
+        <h1>Milk Purity & Adulteration Detection</h1>
+        <p>
+          Enter sensor values manually and run instant prediction using either
+          threshold rules or your trained ML model.
+        </p>
+        <div class="sample-categories">
+          <div class="sample-card">
+            <h3>Pure</h3>
+            <div class="sample-buttons">
+              <button type="button" class="ghost" onclick="fillCategorySample('pure', 0, this)">S1</button>
+              <button type="button" class="ghost" onclick="fillCategorySample('pure', 1, this)">S2</button>
+              <button type="button" class="ghost" onclick="fillCategorySample('pure', 2, this)">S3</button>
+              <button type="button" class="ghost" onclick="fillCategorySample('pure', 3, this)">S4</button>
+            </div>
+          </div>
+          <div class="sample-card">
+            <h3>Water</h3>
+            <div class="sample-buttons">
+              <button type="button" class="ghost" onclick="fillCategorySample('water', 0, this)">S1</button>
+              <button type="button" class="ghost" onclick="fillCategorySample('water', 1, this)">S2</button>
+              <button type="button" class="ghost" onclick="fillCategorySample('water', 2, this)">S3</button>
+              <button type="button" class="ghost" onclick="fillCategorySample('water', 3, this)">S4</button>
+            </div>
+          </div>
+          <div class="sample-card">
+            <h3>Detergent</h3>
+            <div class="sample-buttons">
+              <button type="button" class="ghost" onclick="fillCategorySample('detergent', 0, this)">S1</button>
+              <button type="button" class="ghost" onclick="fillCategorySample('detergent', 1, this)">S2</button>
+              <button type="button" class="ghost" onclick="fillCategorySample('detergent', 2, this)">S3</button>
+              <button type="button" class="ghost" onclick="fillCategorySample('detergent', 3, this)">S4</button>
+            </div>
+          </div>
+          <div class="sample-card">
+            <h3>Starch</h3>
+            <div class="sample-buttons">
+              <button type="button" class="ghost" onclick="fillCategorySample('starch', 0, this)">S1</button>
+              <button type="button" class="ghost" onclick="fillCategorySample('starch', 1, this)">S2</button>
+              <button type="button" class="ghost" onclick="fillCategorySample('starch', 2, this)">S3</button>
+              <button type="button" class="ghost" onclick="fillCategorySample('starch', 3, this)">S4</button>
+            </div>
+          </div>
+          <div class="sample-card">
+            <h3>Urea</h3>
+            <div class="sample-buttons">
+              <button type="button" class="ghost" onclick="fillCategorySample('urea', 0, this)">S1</button>
+              <button type="button" class="ghost" onclick="fillCategorySample('urea', 1, this)">S2</button>
+              <button type="button" class="ghost" onclick="fillCategorySample('urea', 2, this)">S3</button>
+              <button type="button" class="ghost" onclick="fillCategorySample('urea', 3, this)">S4</button>
+            </div>
+          </div>
+          <div class="sample-card">
+            <h3>Mixed</h3>
+            <div class="sample-buttons">
+              <button type="button" class="ghost" onclick="fillCategorySample('mixed', 0, this)">S1</button>
+              <button type="button" class="ghost" onclick="fillCategorySample('mixed', 1, this)">S2</button>
+              <button type="button" class="ghost" onclick="fillCategorySample('mixed', 2, this)">S3</button>
+              <button type="button" class="ghost" onclick="fillCategorySample('mixed', 3, this)">S4</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="blind-demo card-lite">
+          <h3>Blind Demo Mode</h3>
+          <p>
+            Pick an anonymous case first, run detection, then reveal actual composition.
+            This avoids label leakage from category names.
+          </p>
+          <div class="sample-buttons blind-buttons">
+            <button type="button" class="ghost" onclick="fillBlindSample('A1', this)">Case A1</button>
+            <button type="button" class="ghost" onclick="fillBlindSample('A2', this)">Case A2</button>
+            <button type="button" class="ghost" onclick="fillBlindSample('B1', this)">Case B1</button>
+            <button type="button" class="ghost" onclick="fillBlindSample('B2', this)">Case B2</button>
+            <button type="button" class="ghost" onclick="fillBlindSample('C1', this)">Case C1</button>
+            <button type="button" class="ghost" onclick="fillBlindSample('C2', this)">Case C2</button>
+            <button type="button" class="ghost" onclick="fillBlindSample('D1', this)">Case D1</button>
+            <button type="button" class="ghost" onclick="fillBlindSample('D2', this)">Case D2</button>
+          </div>
+          <div class="blind-row">
+            <button type="button" class="ghost" onclick="revealGroundTruth()">Reveal Actual Composition</button>
+            <span id="truth-label" class="truth-label">Ground truth hidden</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="esp32-shell">
+          <button type="button" class="ghost esp32-toggle" id="esp32_toggle_btn" onclick="toggleEsp32Section()">
+            Show ESP32 Auto Record
+          </button>
+          <div id="esp32_panel" class="esp32-panel" aria-hidden="true">
+            <div class="esp32-demo-block">
+              <p class="esp32-title">ESP32 Auto Record</p>
+              <p class="esp32-subtitle">Use simulated live stream now, switch to real serial mode later.</p>
+              <div class="esp32-controls">
+                <label>
+                  Source
+                  <select id="esp32_source_mode">
+                    <option value="demo" selected>Demo Stream (Simulated)</option>
+                    <option value="serial">ESP32 Serial (Coming Soon)</option>
+                  </select>
+                </label>
+                <label class="checkbox esp32-inline">
+                  <input type="checkbox" id="esp32_auto_detect" />
+                  Auto-run detection after each sample
+                </label>
+                <div class="esp32-buttons">
+                  <button type="button" class="ghost" id="esp32_start_btn" onclick="startEsp32AutoRecord()">Start Auto Record</button>
+                  <button type="button" class="ghost" id="esp32_stop_btn" onclick="stopEsp32AutoRecord()" disabled>Stop</button>
+                </div>
+              </div>
+              <p id="esp32_status" class="esp32-status">Status: Idle</p>
+            </div>
+          </div>
+        </div>
+
+        <form method="post" class="form-grid" id="predict-form">
+          <input type="hidden" name="selected_blind_code" id="selected_blind_code" value="{{ form_values.selected_blind_code }}" />
+          <label>
+            pH
+            <input name="ph" id="ph" type="number" step="0.01" value="{{ form_values.ph }}" required />
+          </label>
+          <label>
+            Conductivity (mS/cm)
+            <input
+              name="conductivity"
+              id="conductivity"
+              type="number"
+              step="0.01"
+              value="{{ form_values.conductivity }}"
+              required
+            />
+          </label>
+          <label>
+            Density (g/ml)
+            <input name="density" id="density" type="number" step="0.0001" value="{{ form_values.density }}" required />
+          </label>
+          <label>
+            Turbidity (NTU)
+            <input name="turbidity" id="turbidity" type="number" step="0.1" value="{{ form_values.turbidity }}" required />
+          </label>
+          <label>
+            Temperature (C)
+            <input
+              name="temperature"
+              id="temperature"
+              type="number"
+              step="0.1"
+              value="{{ form_values.temperature }}"
+              required
+            />
+          </label>
+
+          <label>
+            Milk Type
+            <select name="milk_type" id="milk_type">
+              <option value="cow" {% if form_values.milk_type == 'cow' %}selected{% endif %}>Cow</option>
+              <option value="buffalo" {% if form_values.milk_type == 'buffalo' %}selected{% endif %}>Buffalo</option>
+              <option value="toned" {% if form_values.milk_type == 'toned' %}selected{% endif %}>Toned</option>
+            </select>
+          </label>
+
+          <label class="checkbox">
+            <input type="checkbox" name="iodine_reaction" id="iodine_reaction" {% if form_values.iodine_reaction %}checked{% endif %} />
+            Iodine reaction positive (for starch indication)
+          </label>
+
+          <label>
+            Detection Mode
+            <select name="mode" id="mode-select" class="w-full bg-white/5 border border-white/10 text-white text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2.5 transition-colors">
+            <option value="rules" class="bg-indigo-900">Rules</option>
+            <option value="ml" class="bg-indigo-900" selected>Machine Learning</option>
+          </select>
+          </label>
+
+          <button class="cta" type="submit">Run Detection</button>
+        </form>
+      </section>
+
+      {% if result %}
+      <section class="card result show">
+        <p class="chip">{{ result.mode|upper }} MODE</p>
+        <h2>{{ result.prediction.replace('_', ' ')|title }}</h2>
+        <p class="confidence">Confidence: <strong>{{ "%.1f"|format(result.confidence * 100) }}%</strong></p>
+
+        <div class="score-list">
+          {% for key, value in result.scores.items() %}
+          <div class="score-item">
+            <span>{{ key.replace('_', ' ')|title }}</span>
+            <div class="bar"><i style="width: {{ value * 100 }}%"></i></div>
+            <b>{{ "%.2f"|format(value) }}</b>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="flags">
+          {% for flag in result.flags %}
+          <p>{{ flag }}</p>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+    </main>
+
+    <aside id="tech_panel" class="tech-panel" aria-hidden="true">
+      <div class="tech-panel-head">
+        <h2>Technical Workflow</h2>
+        <button type="button" class="ghost" onclick="closeTechPanel()">Close</button>
+      </div>
+
+      <div class="tech-panel-body">
+        <div class="tech-step">
+          <h3>System Pipeline Diagram</h3>
+          <div class="pipeline-diagram">
+            <div class="pipe-node">Input Sources<br /><span>Manual | Blind | ESP32 Demo</span></div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-node">Feature Builder<br /><span>pH, EC, Density, Turbidity, Temp</span></div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-node">Detection Core<br /><span>Rules + Random Forest</span></div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-node">Output Layer<br /><span>Label, Confidence, Flags</span></div>
+          </div>
+        </div>
+
+        <div class="tech-step">
+          <h3>1) Data Input Layer</h3>
+          <p>Manual form values, blind demo samples, category samples, or simulated ESP32 stream are mapped to unified features.</p>
+        </div>
+        <div class="tech-step">
+          <h3>2) Feature Set</h3>
+          <p>pH, conductivity, density, turbidity, temperature, iodine reaction, and milk type are collected and normalized for prediction.</p>
+        </div>
+        <div class="tech-step">
+          <h3>3) Detection Engine</h3>
+          <p>Rules mode uses threshold signatures; ML mode runs a Random Forest model with confidence calibration and probability smoothing.</p>
+          <div class="mini-bars">
+            <div><span>Rules Layer Weight</span><i style="width: 45%"></i></div>
+            <div><span>ML Layer Weight</span><i style="width: 55%"></i></div>
+          </div>
+        </div>
+        <div class="tech-step">
+          <h3>4) Confidence & Explanation</h3>
+          <p>Class scores are rendered as probability bars with human-readable flags for interpretation.</p>
+          <div class="conf-curve">
+            <svg viewBox="0 0 280 90" preserveAspectRatio="none" role="img" aria-label="Confidence calibration curve">
+              <polyline points="0,80 40,70 80,58 120,48 160,38 200,27 240,18 280,12" />
+            </svg>
+            <small>Calibrated confidence curve (post temperature scaling)</small>
+          </div>
+        </div>
+        <div class="tech-step">
+          <h3>5) Presentation Layer</h3>
+          <p>Progress animation simulates pipeline execution, and blind reveal mode helps prevent label leakage during demos.</p>
+        </div>
+        <div class="tech-step">
+          <h3>6) IoT Extension Path</h3>
+          <p>ESP32 auto-record block is ready for serial ingestion integration; currently demo-streamed for hardware-free showcases.</p>
+        </div>
+
+        <div class="tech-step">
+          <h3>Feature Sensitivity Map</h3>
+          <p>Relative feature impact by adulterant class in this prototype logic.</p>
+          <table class="feature-map">
+            <thead>
+              <tr>
+                <th>Class</th>
+                <th>pH</th>
+                <th>EC</th>
+                <th>Density</th>
+                <th>Turbidity</th>
+                <th>Iodine</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Water</td><td>L</td><td>M</td><td>H</td><td>M</td><td>L</td></tr>
+              <tr><td>Detergent</td><td>H</td><td>H</td><td>L</td><td>M</td><td>L</td></tr>
+              <tr><td>Urea</td><td>M</td><td>H</td><td>M</td><td>M</td><td>L</td></tr>
+              <tr><td>Starch</td><td>L</td><td>M</td><td>H</td><td>H</td><td>H</td></tr>
+              <tr><td>Mixed</td><td>H</td><td>H</td><td>H</td><td>H</td><td>M</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </aside>
+
+    <div id="progress-overlay" class="progress-overlay" aria-hidden="true">
+      <div class="progress-card">
+        <p class="progress-title">Running Detection</p>
+        <p id="progress-verb" class="progress-verb">Initializing...</p>
+        <div class="progress-track">
+          <i id="progress-fill"></i>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const presets = {
+        pure: [
+          { ph: 6.7, conductivity: 5.1, density: 1.031, turbidity: 180, temperature: 25, iodine_reaction: false, milk_type: "cow" },
+          { ph: 6.6, conductivity: 4.9, density: 1.029, turbidity: 165, temperature: 24, iodine_reaction: false, milk_type: "cow" },
+          { ph: 6.8, conductivity: 5.2, density: 1.033, turbidity: 205, temperature: 26, iodine_reaction: false, milk_type: "buffalo" },
+          { ph: 6.7, conductivity: 4.6, density: 1.027, turbidity: 150, temperature: 23, iodine_reaction: false, milk_type: "toned" }
+        ],
+        water: [
+          { ph: 6.6, conductivity: 3.9, density: 1.019, turbidity: 100, temperature: 25, iodine_reaction: false, milk_type: "cow" },
+          { ph: 6.5, conductivity: 4.0, density: 1.021, turbidity: 120, temperature: 24, iodine_reaction: false, milk_type: "cow" },
+          { ph: 6.7, conductivity: 4.1, density: 1.022, turbidity: 125, temperature: 26, iodine_reaction: false, milk_type: "buffalo" },
+          { ph: 6.6, conductivity: 3.8, density: 1.020, turbidity: 108, temperature: 27, iodine_reaction: false, milk_type: "toned" }
+        ],
+        detergent: [
+          { ph: 7.4, conductivity: 7.2, density: 1.032, turbidity: 195, temperature: 25, iodine_reaction: false, milk_type: "cow" },
+          { ph: 7.2, conductivity: 6.9, density: 1.031, turbidity: 190, temperature: 24, iodine_reaction: false, milk_type: "cow" },
+          { ph: 7.5, conductivity: 7.4, density: 1.033, turbidity: 210, temperature: 26, iodine_reaction: false, milk_type: "buffalo" },
+          { ph: 7.3, conductivity: 6.8, density: 1.030, turbidity: 185, temperature: 27, iodine_reaction: false, milk_type: "toned" }
+        ],
+        starch: [
+          { ph: 6.8, conductivity: 5.5, density: 1.038, turbidity: 305, temperature: 27, iodine_reaction: true, milk_type: "cow" },
+          { ph: 6.7, conductivity: 5.4, density: 1.036, turbidity: 295, temperature: 25, iodine_reaction: true, milk_type: "cow" },
+          { ph: 6.8, conductivity: 5.7, density: 1.039, turbidity: 315, temperature: 26, iodine_reaction: true, milk_type: "buffalo" },
+          { ph: 6.8, conductivity: 5.3, density: 1.035, turbidity: 285, temperature: 24, iodine_reaction: true, milk_type: "toned" }
+        ],
+        urea: [
+          { ph: 7.1, conductivity: 3.6, density: 1.034, turbidity: 195, temperature: 25, iodine_reaction: false, milk_type: "cow" },
+          { ph: 7.0, conductivity: 3.8, density: 1.033, turbidity: 190, temperature: 24, iodine_reaction: false, milk_type: "cow" },
+          { ph: 7.2, conductivity: 3.5, density: 1.036, turbidity: 200, temperature: 26, iodine_reaction: false, milk_type: "buffalo" },
+          { ph: 7.0, conductivity: 3.7, density: 1.032, turbidity: 185, temperature: 27, iodine_reaction: false, milk_type: "toned" }
+        ],
+        mixed: [
+          { ph: 7.1, conductivity: 7.3, density: 1.010, turbidity: 350, temperature: 25, iodine_reaction: true, milk_type: "cow" },
+          { ph: 7.0, conductivity: 7.0, density: 1.010, turbidity: 350, temperature: 24, iodine_reaction: true, milk_type: "cow" },
+          { ph: 7.2, conductivity: 7.6, density: 1.020, turbidity: 282, temperature: 26, iodine_reaction: true, milk_type: "buffalo" },
+          { ph: 7.2, conductivity: 7.5, density: 1.018, turbidity: 100, temperature: 27, iodine_reaction: false, milk_type: "toned" }
+        ]
+      };
+
+      const blindSamples = {
+        A1: { ph: 6.62, conductivity: 3.95, density: 1.020, turbidity: 112, temperature: 24.6, iodine_reaction: false, milk_type: "cow", actual: "Water adulteration" },
+        A2: { ph: 7.36, conductivity: 7.15, density: 1.031, turbidity: 198, temperature: 25.2, iodine_reaction: false, milk_type: "cow", actual: "Detergent adulteration" },
+        B1: { ph: 6.83, conductivity: 5.58, density: 1.037, turbidity: 302, temperature: 26.4, iodine_reaction: true, milk_type: "cow", actual: "Starch adulteration" },
+        B2: { ph: 6.72, conductivity: 5.02, density: 1.031, turbidity: 184, temperature: 25.1, iodine_reaction: false, milk_type: "cow", actual: "Pure milk" },
+        C1: { ph: 7.12, conductivity: 3.55, density: 1.035, turbidity: 198, temperature: 25.7, iodine_reaction: false, milk_type: "buffalo", actual: "Urea adulteration" },
+        C2: { ph: 7.15, conductivity: 7.22, density: 1.019, turbidity: 266, temperature: 24.8, iodine_reaction: true, milk_type: "cow", actual: "Mixed adulteration" },
+        D1: { ph: 6.58, conductivity: 4.00, density: 1.021, turbidity: 118, temperature: 26.0, iodine_reaction: false, milk_type: "toned", actual: "Water adulteration" },
+        D2: { ph: 6.91, conductivity: 5.42, density: 1.038, turbidity: 289, temperature: 24.9, iodine_reaction: true, milk_type: "buffalo", actual: "Starch adulteration" }
+      };
+
+      const demoEsp32Samples = [
+        { ph: 6.72, conductivity: 5.02, density: 1.031, turbidity: 184, temperature: 25.1, iodine_reaction: false, milk_type: "cow" },
+        { ph: 6.61, conductivity: 3.96, density: 1.020, turbidity: 111, temperature: 24.9, iodine_reaction: false, milk_type: "cow" },
+        { ph: 7.34, conductivity: 7.10, density: 1.031, turbidity: 197, temperature: 25.4, iodine_reaction: false, milk_type: "cow" },
+        { ph: 6.84, conductivity: 5.56, density: 1.037, turbidity: 303, temperature: 26.3, iodine_reaction: true, milk_type: "cow" },
+        { ph: 7.06, conductivity: 7.11, density: 1.023, turbidity: 264, temperature: 24.7, iodine_reaction: true, milk_type: "cow" }
+      ];
+
+      let currentTruth = "Ground truth hidden";
+      let esp32Timer = null;
+      let esp32SampleIndex = 0;
+
+      function setActiveSampleButton(buttonEl) {
+        document.querySelectorAll(".sample-buttons .ghost").forEach((btn) => {
+          btn.classList.remove("active");
+        });
+        if (buttonEl) {
+          buttonEl.classList.add("active");
+        }
+      }
+
+      function fillCategorySample(category, index, buttonEl) {
+        const p = presets[category][index];
+        document.getElementById("ph").value = p.ph;
+        document.getElementById("conductivity").value = p.conductivity;
+        document.getElementById("density").value = p.density;
+        document.getElementById("turbidity").value = p.turbidity;
+        document.getElementById("temperature").value = p.temperature;
+        document.getElementById("iodine_reaction").checked = p.iodine_reaction;
+        document.getElementById("milk_type").value = p.milk_type;
+        document.getElementById("selected_blind_code").value = "";
+        currentTruth = "Ground truth hidden";
+        document.getElementById("truth-label").textContent = currentTruth;
+        setActiveSampleButton(buttonEl);
+      }
+
+      function fillBlindSample(code, buttonEl) {
+        const p = blindSamples[code];
+        document.getElementById("ph").value = p.ph;
+        document.getElementById("conductivity").value = p.conductivity;
+        document.getElementById("density").value = p.density;
+        document.getElementById("turbidity").value = p.turbidity;
+        document.getElementById("temperature").value = p.temperature;
+        document.getElementById("iodine_reaction").checked = p.iodine_reaction;
+        document.getElementById("milk_type").value = p.milk_type;
+        document.getElementById("selected_blind_code").value = code;
+        currentTruth = code + ": " + p.actual;
+        document.getElementById("truth-label").textContent = "Ground truth hidden";
+        setActiveSampleButton(buttonEl);
+      }
+
+      function revealGroundTruth() {
+        document.getElementById("truth-label").textContent = currentTruth;
+      }
+
+      function toggleTechPanel() {
+        const isOpen = document.body.classList.toggle("tech-open");
+        const btn = document.getElementById("tech_toggle_btn");
+        const panel = document.getElementById("tech_panel");
+        btn.textContent = isOpen ? "Hide Technical Workflow" : "Show Technical Workflow";
+        panel.setAttribute("aria-hidden", isOpen ? "false" : "true");
+      }
+
+      function closeTechPanel() {
+        document.body.classList.remove("tech-open");
+        const btn = document.getElementById("tech_toggle_btn");
+        const panel = document.getElementById("tech_panel");
+        btn.textContent = "Show Technical Workflow";
+        panel.setAttribute("aria-hidden", "true");
+      }
+
+      function fillFromLiveSample(sample) {
+        document.getElementById("ph").value = sample.ph;
+        document.getElementById("conductivity").value = sample.conductivity;
+        document.getElementById("density").value = sample.density;
+        document.getElementById("turbidity").value = sample.turbidity;
+        document.getElementById("temperature").value = sample.temperature;
+        document.getElementById("iodine_reaction").checked = sample.iodine_reaction;
+        document.getElementById("milk_type").value = sample.milk_type;
+        document.getElementById("selected_blind_code").value = "";
+        currentTruth = "Ground truth hidden";
+        document.getElementById("truth-label").textContent = currentTruth;
+        setActiveSampleButton(null);
+      }
+
+      function setEsp32UiRunning(isRunning) {
+        document.getElementById("esp32_start_btn").disabled = isRunning;
+        document.getElementById("esp32_stop_btn").disabled = !isRunning;
+      }
+
+      function toggleEsp32Section() {
+        const panel = document.getElementById("esp32_panel");
+        const button = document.getElementById("esp32_toggle_btn");
+        const willOpen = !panel.classList.contains("open");
+
+        if (!willOpen) {
+          stopEsp32AutoRecord();
+        }
+
+        panel.classList.toggle("open", willOpen);
+        panel.setAttribute("aria-hidden", willOpen ? "false" : "true");
+        button.textContent = willOpen ? "Hide ESP32 Auto Record" : "Show ESP32 Auto Record";
+      }
+
+      function startEsp32AutoRecord() {
+        const mode = document.getElementById("esp32_source_mode").value;
+        const status = document.getElementById("esp32_status");
+
+        if (mode === "serial") {
+          status.textContent = "Status: Serial mode is placeholder in this demo. Switch to Demo Stream.";
+          return;
+        }
+
+        if (esp32Timer) {
+          return;
+        }
+
+        status.textContent = "Status: Streaming simulated ESP32 readings...";
+        setEsp32UiRunning(true);
+
+        const tick = () => {
+          const sample = demoEsp32Samples[esp32SampleIndex % demoEsp32Samples.length];
+          esp32SampleIndex += 1;
+          fillFromLiveSample(sample);
+
+          const autoDetect = document.getElementById("esp32_auto_detect").checked;
+          if (autoDetect) {
+            document.getElementById("predict-form").requestSubmit();
+          }
+        };
+
+        tick();
+        esp32Timer = setInterval(tick, 3500);
+      }
+
+      function stopEsp32AutoRecord() {
+        const status = document.getElementById("esp32_status");
+        if (esp32Timer) {
+          clearInterval(esp32Timer);
+          esp32Timer = null;
+        }
+        setEsp32UiRunning(false);
+        status.textContent = "Status: Idle";
+      }
+
+      function initializeBlindState() {
+        const code = document.getElementById("selected_blind_code").value;
+        if (code && blindSamples[code]) {
+          currentTruth = code + ": " + blindSamples[code].actual;
+          document.getElementById("truth-label").textContent = "Ground truth hidden";
+
+          const blindButtons = Array.from(document.querySelectorAll(".blind-buttons .ghost"));
+          const activeButton = blindButtons.find((btn) => btn.textContent.trim() === ("Case " + code));
+          setActiveSampleButton(activeButton || null);
+        }
+      }
+
+      const progressVerbs = [
+        "Collecting sensor snapshot...",
+        "Normalizing readings...",
+        "Comparing adulteration signatures...",
+        "Computing confidence score...",
+        "Preparing final report..."
+      ];
+
+      function runDetectionWithProgress(event) {
+        event.preventDefault();
+
+        const overlay = document.getElementById("progress-overlay");
+        const verbEl = document.getElementById("progress-verb");
+        const fillEl = document.getElementById("progress-fill");
+        const form = document.getElementById("predict-form");
+        const submitButton = form.querySelector("button[type='submit']");
+
+        overlay.classList.add("show");
+        overlay.setAttribute("aria-hidden", "false");
+        submitButton.disabled = true;
+        submitButton.textContent = "Detecting...";
+
+        let step = 0;
+        const totalSteps = progressVerbs.length;
+        verbEl.textContent = progressVerbs[0];
+        fillEl.style.width = "10%";
+
+        const timer = setInterval(() => {
+          step += 1;
+          if (step < totalSteps) {
+            verbEl.textContent = progressVerbs[step];
+            fillEl.style.width = `${10 + (step / totalSteps) * 80}%`;
+          }
+        }, 450);
+
+        setTimeout(() => {
+          clearInterval(timer);
+          fillEl.style.width = "100%";
+          form.submit();
+        }, 2400);
+      }
+
+      function scrollToResultIfPresent() {
+        const resultSection = document.querySelector(".result.show");
+        if (resultSection) {
+          setTimeout(() => {
+            resultSection.scrollIntoView({ behavior: "smooth", block: "start" });
+          }, 100);
+        }
+      }
+
+      document.getElementById("predict-form").addEventListener("submit", runDetectionWithProgress);
+      initializeBlindState();
+      scrollToResultIfPresent();
+    </script>
+  </body>
+</html>

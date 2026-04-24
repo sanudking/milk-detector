@@ -1,0 +1,6 @@
+ph,conductivity,density,turbidity,temperature,iodine_reaction,milk_type,prediction,confidence
+6.7,5.1,1.031,180,26,0,cow,pure,1.0
+6.6,3.9,1.019,100,24,0,cow,water,1.0
+7.4,7.2,1.032,195,25,0,cow,detergent,0.912
+6.8,5.5,1.038,305,27,1,cow,starch,0.992
+7.1,7.3,1.022,270,25,1,cow,mixed_adulteration,1.0
